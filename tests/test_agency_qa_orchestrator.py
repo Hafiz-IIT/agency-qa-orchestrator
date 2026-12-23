@@ -17,6 +17,10 @@ class QAOrchestratorTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_empty_specification_is_not_delivery_ready(self):
+        empty = QAOrchestrator(self.root)
+        self.assertFalse(empty.delivery_ready())
+
     def test_uncovered_requirement_blocks_delivery(self):
         self.assertFalse(self.qa.delivery_ready())
         self.assertEqual(self.qa.coverage_gaps(), ["R1"])

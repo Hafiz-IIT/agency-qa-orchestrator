@@ -213,8 +213,10 @@ class QAOrchestrator:
         return issues
 
     def delivery_ready(self) -> bool:
+        # An empty specification must never be interpreted as a successful release.
         return (
-            not self.coverage_gaps()
+            bool(self.requirements)
+            and not self.coverage_gaps()
             and not self.artifact_integrity_gaps()
             and not self.failed_or_unverified()
         )
