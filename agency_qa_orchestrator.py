@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import hashlib
 import math
 from pathlib import Path
+from typing import Callable
 
 
 def _require_text(value: str, name: str) -> None:
@@ -75,8 +76,14 @@ class QAOrchestrator:
     not authenticate verifier identities or provide a tamper-proof audit log.
     """
 
-    def __init__(self, root: str | Path = "."):
+    def __init__(
+        self,
+        root: str | Path = ".",
+        *,
+        verification_authenticator: Callable[[str, str, str, str, str, str, bool, float], bool] | None = None,
+    ):
         self.root = Path(root).resolve()
+        self.verification_authenticator = verification_authenticator
         if not self.root.is_dir():
             raise NotADirectoryError(self.root)
         self.requirements: dict[str, Requirement] = {}
@@ -150,6 +157,16 @@ class QAOrchestrator:
         if artifact_sha256 != self._artifact_hashes[artifact_id]:
             raise ValueError("artifact changed since registration")
         path = self._resolve_file(evidence_path)
+        if self.verification_authenticator is None:
+            raise PermissionError("no trusted verification authenticator is configured")
+        authenticated = self.verification_authenticator(
+            verifier_id, method, evidence_path, self._sha256(path),
+            artifact_id, artifact_sha256, passed, verified_at,
+        )
+        if type(authenticated) is not bool:
+            raise TypeError("verification_authenticator must return a boolean")
+        if not authenticated:
+            raise PermissionError("verification identity or attestation was not authenticated")
         record = VerificationRecord(
             passed=passed,
             evidence_path=evidence_path,
@@ -238,7 +255,10 @@ if __name__ == "__main__":
         root = Path(directory)
         (root / "api.py").write_text("def health(): return 'ok'\n", encoding="utf-8")
         (root / "test.log").write_text("PASS: health endpoint\n", encoding="utf-8")
-        qa = QAOrchestrator(root)
+        qa = QAOrchestrator(
+            root,
+            verification_authenticator=lambda verifier, method, evidence_path, evidence_hash, artifact_id, artifact_hash, passed, verified_at: verifier == "ci-runner",
+        )
         qa.add_requirement(Requirement("R1", "API returns health status", ("test passes",)))
         qa.add_artifact(Artifact("A1", "api.py", frozenset({"R1"})))
         qa.verify("R1", "test passes", True, evidence_path="test.log", artifact_id="A1",
