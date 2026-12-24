@@ -22,7 +22,7 @@ class Requirement:
             raise ValueError("criteria must be unique")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Artifact:
     artifact_id: str
     path: str
@@ -33,10 +33,12 @@ class Artifact:
             raise ValueError("artifact_id must be non-empty")
         if not isinstance(self.path, str) or not self.path.strip():
             raise ValueError("artifact path must be non-empty")
-        if not isinstance(self.covers, set) or any(
+        if not isinstance(self.covers, (set, frozenset)) or any(
             not isinstance(item, str) or not item.strip() for item in self.covers
         ):
             raise ValueError("covers must be a set of non-empty requirement IDs")
+        # Freeze a defensive copy so callers cannot mutate coverage after validation.
+        object.__setattr__(self, "covers", frozenset(self.covers))
 
 
 class QAOrchestrator:
