@@ -255,12 +255,9 @@ if __name__ == "__main__":
         root = Path(directory)
         (root / "api.py").write_text("def health(): return 'ok'\n", encoding="utf-8")
         (root / "test.log").write_text("PASS: health endpoint\n", encoding="utf-8")
-        qa = QAOrchestrator(
-            root,
-            verification_authenticator=lambda verifier, method, evidence_path, evidence_hash, artifact_id, artifact_hash, passed, verified_at: verifier == "ci-runner",
-        )
+        # No demo authenticator is configured: a local string label is not
+        # proof of CI identity. The example therefore remains unverified.
+        qa = QAOrchestrator(root)
         qa.add_requirement(Requirement("R1", "API returns health status", ("test passes",)))
         qa.add_artifact(Artifact("A1", "api.py", frozenset({"R1"})))
-        qa.verify("R1", "test passes", True, evidence_path="test.log", artifact_id="A1",
-                  verifier_id="ci-runner", method="pytest-log", verified_at=100)
         print(qa.evidence_summary())
