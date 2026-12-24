@@ -14,7 +14,7 @@ class TraceabilityTests(unittest.TestCase):
         (self.root / "test.log").write_text("PASS\n", encoding="utf-8")
         self.qa = QAOrchestrator(
             self.root,
-            verification_authenticator=lambda verifier, method, evidence_path, evidence_hash, artifact_id, artifact_hash, passed, verified_at: verifier == "ci",
+            verification_authenticator=lambda verifier, method, evidence_path, evidence_hash, artifact_id, artifact_hash, passed, verified_at: verifier in {"ci", "reviewer"},
         )
         self.qa.add_requirement(Requirement("R1", "API works", ("tested",)))
         self.qa.add_artifact(Artifact("A1", "api.py", frozenset({"R1"})))
