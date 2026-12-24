@@ -44,6 +44,14 @@ class QAOrchestratorTests(unittest.TestCase):
     def test_empty_requirements_are_not_release_ready(self):
         self.assertFalse(QAOrchestrator().delivery_ready())
 
+    def test_artifact_coverage_is_immutable_and_defensively_copied(self):
+        covered = {"R1"}
+        artifact = Artifact("A1", "x.py", covered)
+        covered.add("R2")
+        self.assertEqual(artifact.covers, frozenset({"R1"}))
+        with self.assertRaises(AttributeError):
+            artifact.covers.add("R3")
+
     def test_executable_demo_runs_with_evidence_reference(self):
         script = Path(__file__).resolve().parents[1] / "agency_qa_orchestrator.py"
         result = subprocess.run([sys.executable, str(script)], check=True, capture_output=True, text=True)
