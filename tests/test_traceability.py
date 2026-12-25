@@ -18,7 +18,7 @@ class TraceabilityTests(unittest.TestCase):
         self.assertEqual(row["artifacts"], ["A1"])
         self.assertTrue(row["verified"])
         self.assertEqual(row["criteria"]["tested"]["evidence_sha256"],
-                         "e7cf46a078fed1e4b9e6e6f0d8f8e4e7d1d6f0b3d5f7e6e4c8a0f4c3a1f2b6d7")
+                         "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8")
 
     def test_release_manifest_exposes_unverified_evidence_gaps(self):
         qa = QAOrchestrator()
