@@ -11,20 +11,26 @@ def traceability_matrix(qa: QAOrchestrator) -> list[dict]:
             for artifact in qa.artifacts.values()
             if requirement_id in artifact.covers
         )
-        criteria = {
-            criterion: {
-                "passed": qa.verifications.get((requirement_id, criterion)),
-                "evidence_ref": qa.verification_evidence.get((requirement_id, criterion)),
+        criteria = {}
+        for criterion in requirement.criteria:
+            key = (requirement_id, criterion)
+            evidence_id = qa.verification_evidence.get(key)
+            evidence = qa.evidence_records.get(evidence_id) if evidence_id else None
+            criteria[criterion] = {
+                "passed": qa.verifications.get(key),
+                "evidence_id": evidence_id,
+                "evidence_reference": evidence.reference if evidence else None,
+                "evidence_sha256": evidence.content_sha256 if evidence else None,
+                "verifier_id": evidence.verifier_id if evidence else None,
+                "evidence_integrity_valid": qa._evidence_is_valid(evidence_id),
             }
-            for criterion in requirement.criteria
-        }
         rows.append({
             "requirement_id": requirement_id,
             "text": requirement.text,
             "artifacts": artifacts,
             "criteria": criteria,
             "covered": bool(artifacts),
-            "verified": all(value["passed"] is True and bool(value["evidence_ref"]) for value in criteria.values()),
+            "verified": all(value["passed"] is True and value["evidence_integrity_valid"] for value in criteria.values()),
         })
     return rows
 
@@ -36,6 +42,7 @@ def release_manifest(qa: QAOrchestrator) -> dict:
         "requirements_total": len(matrix),
         "requirements_covered": sum(int(row["covered"]) for row in matrix),
         "requirements_verified": sum(int(row["verified"]) for row in matrix),
+        "evidence_records": len(qa.evidence_records),
         "coverage_gaps": qa.coverage_gaps(),
         "verification_gaps": qa.failed_or_unverified(),
         "traceability": matrix,
